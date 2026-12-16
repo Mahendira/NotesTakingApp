@@ -2,13 +2,13 @@ package com.notes.api.service;
 
 import com.notes.api.dto.NoteRequest;
 import com.notes.api.dto.NoteResponse;
+import com.notes.api.exception.ForbiddenException;
+import com.notes.api.exception.ResourceNotFoundException;
 import com.notes.api.model.Note;
 import com.notes.api.model.User;
 import com.notes.api.repository.NoteRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -67,9 +67,9 @@ public class NoteService {
     private Note getOwnedNote(String username, Long id) {
         User user = userService.getByUsername(username);
         Note note = noteRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Note not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Note not found: " + id));
         if (!note.getUser().getId().equals(user.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this note");
+            throw new ForbiddenException("You do not have access to this note");
         }
         return note;
     }

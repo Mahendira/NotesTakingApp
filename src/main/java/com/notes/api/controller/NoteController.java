@@ -5,6 +5,7 @@ import com.notes.api.dto.NoteRequest;
 import com.notes.api.dto.NoteResponse;
 import com.notes.api.service.NoteService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -26,7 +27,7 @@ public class NoteController {
     @PostMapping
     public ResponseEntity<ApiResponse<NoteResponse>> createNote(
             Authentication authentication,
-            @RequestBody NoteRequest request
+            @Valid @RequestBody NoteRequest request
     ) {
         NoteResponse created = noteService.createNote(authentication.getName(), request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -50,7 +51,7 @@ public class NoteController {
     public ResponseEntity<ApiResponse<NoteResponse>> updateNote(
             Authentication authentication,
             @PathVariable Long id,
-            @RequestBody NoteRequest request
+            @Valid @RequestBody NoteRequest request
     ) {
         return ResponseEntity.ok(ApiResponse.ok(
                 "Note updated successfully",
