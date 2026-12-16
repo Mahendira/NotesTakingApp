@@ -2,14 +2,19 @@ package com.notes.api.service;
 
 import com.notes.api.dto.NoteRequest;
 import com.notes.api.dto.NoteResponse;
+import com.notes.api.event.NoteCreatedEvent;
+import com.notes.api.event.NoteDeletedEvent;
+import com.notes.api.event.NoteUpdatedEvent;
 import com.notes.api.exception.ForbiddenException;
 import com.notes.api.exception.ResourceNotFoundException;
 import com.notes.api.model.Note;
 import com.notes.api.model.User;
 import com.notes.api.repository.NoteRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -17,21 +22,28 @@ public class NoteService {
 
     private final NoteRepository noteRepository;
     private final UserService userService;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public NoteService(NoteRepository noteRepository, UserService userService) {
+    public NoteService(
+            NoteRepository noteRepository,
+            UserService userService,
+            ApplicationEventPublisher eventPublisher
+    ) {
         this.noteRepository = noteRepository;
         this.userService = userService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
     public NoteResponse createNote(String username, NoteRequest request) {
         User user = userService.getByUsername(username);
-        Note note = new Note(
+        Note saved = noteRepository.save(new Note(
                 request.title() != null ? request.title().trim() : null,
                 request.text().trim(),
                 user
-        );
-        return NoteResponse.from(noteRepository.save(note));
+        ));
+        eventPublisher.publishEvent(new NoteCreatedEvent(saved.getId(), user.getId(), user.getUsername(), Instant.now()));
+        return NoteResponse.from(saved);
     }
 
     @Transactional(readOnly = true)
@@ -55,13 +67,20 @@ public class NoteService {
             note.setTitle(request.title().trim());
         }
         note.setText(request.text().trim());
-        return NoteResponse.from(noteRepository.save(note));
+        Note saved = noteRepository.save(note);
+        eventPublisher.publishEvent(new NoteUpdatedEvent(
+                saved.getId(), saved.getUser().getId(), saved.getUser().getUsername(), Instant.now()));
+        return NoteResponse.from(saved);
     }
 
     @Transactional
     public void deleteNote(String username, Long id) {
         Note note = getOwnedNote(username, id);
+        Long noteId = note.getId();
+        Long userId = note.getUser().getId();
+        String owner = note.getUser().getUsername();
         noteRepository.delete(note);
+        eventPublisher.publishEvent(new NoteDeletedEvent(noteId, userId, owner, Instant.now()));
     }
 
     private Note getOwnedNote(String username, Long id) {

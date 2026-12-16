@@ -43,3 +43,10 @@ The current requirements do not justify the operational complexity of multiple s
 - **Reason:** The application has a small, cohesive business domain; microservices would introduce unnecessary operational complexity.
 - **Trade-off:** Modules cannot be deployed or scaled independently.
 - **Future:** Extract modules into independent services if scaling or business requirements justify it.
+
+## ADR-002: In-Process Domain Events (Before Introducing a Message Broker)
+
+- **Decision:** Publish domain events (`NoteCreatedEvent`, `NoteUpdatedEvent`, `NoteDeletedEvent`) in-process using Spring's `ApplicationEventPublisher` and handle side effects in dedicated listeners (`NoteAuditListener`).
+- **Reason:** Decouples core note operations from secondary concerns (auditing, notifications, analytics) without adding Kafka/RabbitMQ infrastructure prematurely.
+- **Trade-off:** Events are not durable across JVM crashes and do not cross process boundaries.
+- **Future:** When external services need reliable asynchronous delivery, introduce the **Transactional Outbox** pattern backed by a message broker (Kafka / RabbitMQ).
